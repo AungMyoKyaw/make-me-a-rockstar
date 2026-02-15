@@ -1,12 +1,17 @@
 import rawCode from './code.json';
 import rawCommitMessage from './commitMessage.json';
 
+interface LanguageData {
+  code: string;
+  ext: string;
+}
+
+interface CodeData {
+  [language: string]: LanguageData;
+}
+
 interface Idata {
-  lang: {
-    [index: string]: {
-      [index: string]: string;
-    };
-  };
+  lang: CodeData;
   messages: string[];
 }
 
@@ -19,21 +24,24 @@ const messageLength = data.messages.length;
 
 const codeGen = (lang: string): string => {
   const defaultCode: string = data.lang['javascript'].code;
-  const code: string = data.lang[lang].code || defaultCode;
+  const langData = data.lang[lang];
+  const code: string = langData ? langData.code : defaultCode;
   return code;
 };
 
 const extGen = (lang: string): string => {
-  const ext: string = data.lang[lang].ext || 'txt';
+  const langData = data.lang[lang];
+  const ext: string = langData ? langData.ext : 'txt';
   return ext;
 };
 
 const commitMessageGen = (): string => {
-  const message: string =
-    data.messages[Math.floor(Math.random() * messageLength)];
+  const randomIndex = Math.floor(Math.random() * messageLength);
+  const message: string = data.messages[randomIndex];
   return message;
 };
 
 const langs: string[] = Object.keys(rawCode);
 
 export { codeGen, extGen, commitMessageGen, langs };
+export type { LanguageData, CodeData, Idata };
