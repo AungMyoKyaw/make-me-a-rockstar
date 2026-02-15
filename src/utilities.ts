@@ -13,13 +13,13 @@ const toDays = (
 };
 
 const commitHistory = (days: number): Date[] => {
-  let dates: Date[] = [];
-  new Array(days).fill('').forEach((x, i) => {
+  const dates: Date[] = [];
+  new Array(days).fill('').forEach((_, i) => {
     const timestamp = Date.now() - 24 * 60 * 60 * 1e3 * i;
     const commitCount = randomNumber(1, 10);
     const tempDates = new Array(commitCount)
       .fill('')
-      .map(y => {
+      .map(() => {
         const date = setRandomHour(timestamp);
         return date;
       })
@@ -33,7 +33,7 @@ const commitHistory = (days: number): Date[] => {
 };
 
 const setRandomHour = (timestamp: number): Date => {
-  let date = new Date(timestamp);
+  const date = new Date(timestamp);
   const hour = randomNumber(0, 23);
   const min = randomNumber(0, 59);
   const sec = randomNumber(0, 59);
@@ -43,15 +43,15 @@ const setRandomHour = (timestamp: number): Date => {
 };
 
 const randomNumber = (min: number, max: number): number => {
-  min = Math.ceil(min);
-  max = Math.floor(max);
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+  const minCeil = Math.ceil(min);
+  const maxFloor = Math.floor(max);
+  return Math.floor(Math.random() * (maxFloor - minCeil + 1)) + minCeil;
 };
 
 const initRepo = async (dir: string): Promise<void> => {
   const exist = fs.existsSync(dir);
   if (!exist) {
-    fs.mkdirSync(dir);
+    fs.mkdirSync(dir, { recursive: true });
   }
   await git.init({ dir });
 };

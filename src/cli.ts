@@ -1,25 +1,35 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import meow from 'meow';
-import events from 'events';
+import EventEmitter from 'events';
 import { ui } from './ui';
 import { toDays, commitHistory, initRepo, commit } from './utilities';
 import { codeGen, extGen, commitMessageGen, langs } from './data';
 
-const myEmitter = new events();
+interface CliFlags {
+  polyglot: boolean;
+  lang: string;
+  day: string;
+  month: string;
+  year: string;
+  email: string;
+  name: string;
+}
 
-const cli = meow(
+const myEmitter = new EventEmitter();
+
+const cli = meow<CliFlags>(
   `
 	Usage
 	  $ rockstar
   Options
-    --polyglot
-    --lang
-    --day
-    --month
-    --year
-    --email
-    --name
+    --polyglot    Enable polyglot mode (use all languages)
+    --lang        Programming language to use (default: javascript)
+    --day         Number of days to go back
+    --month       Number of months to go back
+    --year        Number of years to go back
+    --email       Git author email (REQUIRED for real use)
+    --name        Git author name (REQUIRED for real use)
 	Examples
 	  $ rockstar
 	  $ rockstar --lang=javascript --day=1 --month=1 --year=1 --email=user@example.com --name='Mr Test'
@@ -27,22 +37,23 @@ const cli = meow(
   {
     flags: {
       polyglot: {
-        type: 'boolean'
+        type: 'boolean',
+        default: false
       },
       lang: {
         default: 'javascript',
         type: 'string'
       },
       day: {
-        default: 0,
+        default: '0',
         type: 'string'
       },
       month: {
-        default: 0,
+        default: '0',
         type: 'string'
       },
       year: {
-        default: 0,
+        default: '0',
         type: 'string'
       },
       email: {
@@ -58,23 +69,29 @@ const cli = meow(
 );
 
 const { email, name, lang, day, month, year, polyglot } = cli.flags;
-const days = toDays(day, month, year);
 
-//initialize UI
+// Parse string values to numbers with validation
+const parsedDay = parseInt(String(day), 10) || 0;
+const parsedMonth = parseInt(String(month), 10) || 0;
+const parsedYear = parseInt(String(year), 10) || 0;
+
+const days = toDays(parsedDay, parsedMonth, parsedYear);
+
+// Initialize UI
 ui(myEmitter);
 
-//start progress
+// Start progress
 myEmitter.emit('start');
 
 const langLists = polyglot ? langs : [lang];
 
-(async () => {
+(async (): Promise<void> => {
   try {
     await Promise.all(
-      langLists.map(async lang => {
-        const code = codeGen(lang);
-        const dir = `./make-me-a-rockstar`;
-        const file = `${dir}/${lang}.${extGen(lang)}`;
+      langLists.map(async currentLang => {
+        const code = codeGen(currentLang);
+        const dir = './make-me-a-rockstar';
+        const file = `${dir}/${currentLang}.${extGen(currentLang)}`;
         const logs = commitHistory(days);
         await initRepo(dir);
         fs.appendFileSync(file, `${code}\n`);
@@ -84,16 +101,17 @@ const langLists = polyglot ? langs : [lang];
             await commit(dir, message, date, email, name);
             myEmitter.emit(
               'updateStatus',
-              `Making you a rockstar ${lang} programmer`
+              `Making you a rockstar ${currentLang} programmer`
             );
           })
         );
       })
     );
-    myEmitter.emit('updateStatus', `You are now rockstar programmer`);
+    myEmitter.emit('updateStatus', 'You are now a rockstar programmer');
     myEmitter.emit('stop');
   } catch (err) {
-    myEmitter.emit('fail', err.message);
+    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+    myEmitter.emit('fail', errorMessage);
     process.exit(1);
   }
 })();

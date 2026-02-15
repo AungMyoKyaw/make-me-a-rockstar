@@ -1,8 +1,17 @@
+import EventEmitter from 'events';
 import Ora from 'ora';
+import { Ora as OraType } from 'ora';
 
-let spinner: any;
+let spinner: OraType | undefined;
 
-const ui = (myEmitter: any) => {
+interface UIEvents {
+  start: () => void;
+  updateStatus: (text: string) => void;
+  stop: () => void;
+  fail: (text: string) => void;
+}
+
+const ui = (myEmitter: EventEmitter): void => {
   myEmitter.on('start', () => {
     spinner = Ora({
       text: 'Making you a rockstar programmer',
@@ -11,16 +20,23 @@ const ui = (myEmitter: any) => {
   });
 
   myEmitter.on('updateStatus', (text: string) => {
-    spinner.text = text;
+    if (spinner) {
+      spinner.text = text;
+    }
   });
 
   myEmitter.on('stop', () => {
-    spinner.succeed();
+    if (spinner) {
+      spinner.succeed();
+    }
   });
 
   myEmitter.on('fail', (text: string) => {
-    spinner.fail(text);
+    if (spinner) {
+      spinner.fail(text);
+    }
   });
 };
 
 export { ui };
+export type { UIEvents };
